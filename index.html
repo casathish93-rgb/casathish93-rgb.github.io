@@ -485,14 +485,16 @@ footer p{opacity:.75;max-width:62ch}
       <form id="enq" novalidate>
         <div class="row2">
           <label for="f-name">Your name<input id="f-name" name="name" required autocomplete="name"></label>
-          <label for="f-phone">Phone<input id="f-phone" name="phone" required inputmode="tel" autocomplete="tel"></label>
+          <label for="f-phone">Phone / WhatsApp<input id="f-phone" name="phone" required inputmode="tel" autocomplete="tel"></label>
         </div>
+        <label for="f-email">Email (optional)<input id="f-email" name="email" type="email" autocomplete="email"></label>
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
         <div class="row2">
           <label for="f-type">Business type<select id="f-type" name="type"><option>Individual</option><option>Proprietorship</option><option>Partnership / LLP</option><option>Private Limited</option><option>Startup</option></select></label>
           <label for="f-svc">Service needed<select id="f-svc" name="svc"><option>Virtual CFO / MIS</option><option>Cash forecast / Budgeting</option><option>Costing &amp; profitability</option><option>Project report / CMA / Bank loan</option><option>Startup finance</option><option>GST &amp; ITC reconciliation</option><option>Income Tax</option><option>ROC / MCA</option><option>Audit</option><option>MSEFC claim</option><option>GST / Income Tax notice</option><option>Registration</option></select></label>
         </div>
         <label for="f-msg">Details<textarea id="f-msg" name="msg" placeholder="For example: need monthly MIS and a cash forecast for a manufacturing unit with two branches."></textarea></label>
-        <button class="btn" type="submit" style="justify-self:start">Prepare my enquiry</button>
+        <button class="btn" type="submit" id="enq-btn" style="justify-self:start">Send enquiry</button>
         <div id="done" class="done" hidden></div>
       </form>
     </div>
@@ -567,18 +569,24 @@ if(!still)document.querySelectorAll('.card,.tilt').forEach(el=>{
 async function copyEl(b,el){try{await navigator.clipboard.writeText(el.textContent);b.textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents(el);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected — press Ctrl+C'}setTimeout(()=>b.textContent='Copy',2200)}
 document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copyEl(b,document.getElementById(b.dataset.copy))));
 
-/* enquiry */
-document.getElementById('enq').addEventListener('submit',e=>{
+/* enquiry: saved to the firm's register + emailed, with WhatsApp as a backup */
+const ENQ_URL='https://script.google.com/macros/s/AKfycbwXjdG8JgUk6meZ7tUTZUNTmzVjG9cWdYDpcG4hRDKkPlcLVPDyUaqLV9q4GLcx9_FrKQ/exec';
+function sendEnquiry(data){const body=new URLSearchParams(data);return fetch(ENQ_URL,{method:'POST',mode:'no-cors',body})}
+document.getElementById('enq').addEventListener('submit',async e=>{
   e.preventDefault();
-  const f=e.target,done=document.getElementById('done'),name=f.name.value.trim(),phone=f.phone.value.trim();
+  const f=e.target,done=document.getElementById('done'),btn=document.getElementById('enq-btn'),name=f.name.value.trim(),phone=f.phone.value.trim();
   done.hidden=false;
-  if(!name||!phone){done.textContent='Please add your name and phone number so we can call you back.';return}
+  if(!name||!/\d{10}/.test(phone.replace(/\D/g,''))){done.textContent='Please add your name and a 10-digit phone number so we can call you back.';return}
   const text=`Enquiry for Sathish Subramanian & Associates\nName: ${name}\nPhone: ${phone}\nBusiness: ${f.type.value}\nService: ${f.svc.value}\nDetails: ${f.msg.value.trim()||'-'}`;
-  done.innerHTML=`Your enquiry is ready. Tap a button to send it to us on WhatsApp (<b>+91 95666 06990</b>) or by email (<b>ca.sathish93@gmail.com</b>).<pre id="enqtext"></pre><div class="row"><a class="btn" id="wa" href="#">Send on WhatsApp</a><a class="btn ghost" id="em" href="#" style="color:var(--ink)">Send by email</a><button class="copy" type="button" id="cp">Copy enquiry</button></div>`;
+  btn.disabled=true;btn.textContent='Sending…';
+  let ok=true;
+  try{await sendEnquiry({source:'Website contact form',name,phone,email:f.email.value.trim(),type:f.type.value,service:f.svc.value,message:f.msg.value.trim(),website:f.website.value})}catch(err){ok=false}
+  btn.disabled=false;btn.textContent='Send enquiry';
+  done.innerHTML=(ok?'<b>Thank you — your enquiry has been sent.</b> We will get back to you within one working day. For anything urgent, message us on WhatsApp too.':'We could not send your enquiry just now. Please send it on WhatsApp or by email instead.')+`<pre id="enqtext"></pre><div class="row"><a class="btn" id="wa" href="#">WhatsApp us</a><a class="btn ghost" id="em" href="#" style="color:var(--ink)">Email us</a></div>`;
   document.getElementById('enqtext').textContent=text;
   document.getElementById('wa').href='https://wa.me/919566606990?text='+encodeURIComponent(text);
   document.getElementById('em').href='mailto:ca.sathish93@gmail.com?subject='+encodeURIComponent('Enquiry from '+name)+'&body='+encodeURIComponent(text);
-  const cp=document.getElementById('cp');cp.addEventListener('click',()=>copyEl(cp,document.getElementById('enqtext')));
+  if(ok)f.reset();
 });
 }
 </script>

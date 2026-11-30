@@ -126,6 +126,7 @@ footer{text-align:center;font-size:.82rem;color:var(--muted);padding:0 18px 40px
 
 <script>
 {
+const ENQ_URL='https://script.google.com/macros/s/AKfycbwXjdG8JgUk6meZ7tUTZUNTmzVjG9cWdYDpcG4hRDKkPlcLVPDyUaqLV9q4GLcx9_FrKQ/exec';
 const CFG={benchDays:45,gstRate:18,itcInterest:18,itcMonths:6,oppCost:7,purchaseRatio:0.6,mseUnsureShare:0.15,
   taxRates:{"Company":25.17,"LLP / Firm":31.2,"Proprietorship":31.2,"Other":25.17},
   whatsapp:"919566606990", email:"ca.sathish93@gmail.com"};
@@ -271,13 +272,21 @@ function report(){
   else h+=`<p class="sub" style="margin-top:20px">No major risks found from your answers. Keep reviewing monthly.</p>`;
   h+=`<div class="send"><h3>Discuss this report with the CA</h3><p>Add your name and send the summary to CA S. Sathish Kumar on WhatsApp or by email.</p>
   <div class="r2"><input id="c-name" placeholder="Your name" autocomplete="name"><input id="c-company" placeholder="Business name" autocomplete="organization"></div>
-  <div class="btns"><a class="btn" id="wa" href="#">Send on WhatsApp</a><a class="btn ghost" id="em" href="#">Send by email</a><button class="btn ghost" id="cp">Copy summary</button></div><div class="err" id="cerr" style="color:#ffb4b4"></div></div>
+  <div class="r2"><input id="c-phone" placeholder="Phone / WhatsApp" inputmode="tel" autocomplete="tel"><input id="c-email" placeholder="Email (optional)" type="email" autocomplete="email"></div>
+  <div class="btns"><button class="btn" id="cb">Request a call-back</button><a class="btn ghost" id="wa" href="#">WhatsApp</a><a class="btn ghost" id="em" href="#">Email</a></div><div class="err" id="cerr" style="color:#ffb4b4"></div></div>
   <div class="nav"><button class="btn ghost" id="redo">↺ Start again</button><a class="btn ghost" href="./#contact">Contact the firm</a></div>
   <p class="note">Estimates use your answers with standard assumptions (45-day collection benchmark, 18% GST, 18% interest on reversed ITC for 6 months, 60% purchases-to-turnover). Your answers stay on this device unless you choose to send them.</p>`;
   $('rcard').innerHTML=h;
   const upd=()=>{const t=summary();$('wa').href='https://wa.me/'+CFG.whatsapp+'?text='+encodeURIComponent(t);$('em').href='mailto:'+CFG.email+'?subject='+encodeURIComponent('Business health check – '+($('c-company').value.trim()||$('c-name').value.trim()||'enquiry'))+'&body='+encodeURIComponent(t)};
   ['c-name','c-company'].forEach(id=>$(id).oninput=upd);upd();
-  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(summary());$('cp').textContent='Copied'}catch(e){$('cerr').textContent='Copy not available here — use WhatsApp or email.'}setTimeout(()=>$('cp').textContent='Copy summary',2000)};
+  $('cb').onclick=async()=>{
+    const name=$('c-name').value.trim(),phone=$('c-phone').value.trim();
+    if(!name||!/\d{10}/.test(phone.replace(/\D/g,''))){$('cerr').textContent='Please add your name and a 10-digit phone number.';return}
+    $('cerr').textContent='';$('cb').disabled=true;$('cb').textContent='Sending…';
+    try{await fetch(ENQ_URL,{method:'POST',mode:'no-cors',body:new URLSearchParams({source:'Health check',name,phone,email:$('c-email').value.trim(),business:$('c-company').value.trim(),type:P.entity||'',service:(R.flags[0]&&R.flags[0].svc)||'',message:summary(),score:R.score+'/100 ('+R.grade.g+')'})});
+      $('cb').textContent='Sent — we will call you';$('cerr').style.color='#9ff0c8';$('cerr').textContent='Thank you. Your report has been sent to CA S. Sathish Kumar.'}
+    catch(err){$('cb').disabled=false;$('cb').textContent='Request a call-back';$('cerr').textContent='Could not send just now — please use WhatsApp or email.'}
+  };
   $('redo').onclick=()=>{reset();go('welcome')};
 }
 function summary(){
